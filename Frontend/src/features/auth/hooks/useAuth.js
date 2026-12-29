@@ -9,15 +9,21 @@ export const useAuth = () => {
 
   const handleLogin = async ({ email, password }) => {
     setloading(true);
+
     try {
       const data = await login({ email, password });
-      if (data?.token) {
+
+      if (!data?.user) {
+        throw new Error("Invalid login response");
+      }
+
+      if (data.token) {
         localStorage.setItem("token", data.token);
       }
-      setuser(data?.user);
+
+      setuser(data.user);
+
       return data;
-    } catch (err) {
-      console.log(err);
     } finally {
       setloading(false);
     }
@@ -27,13 +33,18 @@ export const useAuth = () => {
     setloading(true);
     try {
       const data = await register({ username, email, password });
-      if (data?.token) {
+
+      if (!data?.user) {
+        throw new Error("Invalid registration response");
+      }
+
+      if (data.token) {
         localStorage.setItem("token", data.token);
       }
-      setuser(data?.user);
+
+      setuser(data.user);
+
       return data;
-    } catch (err) {
-      console.log(err);
     } finally {
       setloading(false);
     }
@@ -55,28 +66,27 @@ export const useAuth = () => {
   };
 
   useEffect(() => {
-  const getAndSetUser = async () => {
-    const token = localStorage.getItem("token");
-    if (!token) {
-      setloading(false);
-      return;
-    }
-
-    try {
-      const data = await getMe();
-      if (data?.user) {
-        setuser(data.user);
+    const getAndSetUser = async () => {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        setloading(false);
+        return;
       }
-    } catch (err) {
-      console.log(err);
-    } finally {
-      setloading(false);
-    }
-  };
 
-  getAndSetUser();
-}, []);
+      try {
+        const data = await getMe();
+        if (data?.user) {
+          setuser(data.user);
+        }
+      } catch (err) {
+        console.log(err);
+      } finally {
+        setloading(false);
+      }
+    };
 
+    getAndSetUser();
+  }, []);
 
   return { user, loading, handleRegister, handleLogin, handleLogout };
 };
