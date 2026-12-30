@@ -1,4 +1,4 @@
-const pdfParse = require("pdf-parse");
+const parseResume = require("../utils/resumeParser");
 const generateInterViewReport = require("../services/ai.service");
 const interviewReportModel = require("../models/interviewReport.model");
 
@@ -7,27 +7,36 @@ const interviewReportModel = require("../models/interviewReport.model");
  * @description Generate new interview report on the basis of user self description, resume pdf, job description
  */
 async function generateInterViewReportController(req, res) {
+  let resumeContent;
+
+  // Extract resume text
   try {
-    if (!req.file || !req.file.buffer) {
-      return res.status(400).json({
-        message: "Please upload a valid resume file (PDF).",
-      });
-    }
+    resumeContent = await parseResume(req.file);
+  } catch {
+    return res.status(422).json({
+      message:
+        "Cannot read this resume. Upload a valid, unlocked PDF, DOC or DOCX.",
+    });
+  }
 
-    const resumeContent = await new pdfParse.PDFParse(
-      Uint8Array.from(req.file.buffer),
-    ).getText();
+  // Check for empty resume
+  if (!resumeContent.text) {
+    return res.status(422).json({
+      message: "No readable text found. Upload a resume with selectable text.",
+    });
+  }
 
+  try {
     const { selfDescription, jobDescription } = req.body;
 
+    // Generate AI interview report
     const interviewReportByAi = await generateInterViewReport({
       resume: resumeContent.text,
       selfDescription,
       jobDescription,
     });
 
-    console.log("AI REPORT:", JSON.stringify(interviewReportByAi, null, 2));
-
+    // Save report to database
     const interviewReport = await interviewReportModel.create({
       user: req.user.id,
       resume: resumeContent.text,
@@ -41,9 +50,13 @@ async function generateInterViewReportController(req, res) {
       interviewReport,
     });
   } catch (error) {
-    console.error("Error generating interview report:", error);
+    console.error("Interview report generation failed:", {
+      name: error.name,
+      status: error.status,
+    });
+
     res.status(500).json({
-      message: error.message || "An error occurred while generating the interview report.",
+      message: "An error occurred while generating the interview report.",
     });
   }
 }

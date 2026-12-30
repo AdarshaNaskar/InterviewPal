@@ -1,7 +1,7 @@
 const express = require("express");
 const authMiddleware = require("../middlewares/auth.middleware");
 const interviewController = require("../controllers/interview.controller");
-const upload = require("../middlewares/file.middleware");
+const uploadResume = require("../middlewares/file.middleware");
 
 const interviewRouter = express.Router();
 
@@ -13,7 +13,7 @@ const interviewRouter = express.Router();
 interviewRouter.post(
   "/",
   authMiddleware.authUser,
-  upload.single("resume"),
+  uploadResume,
   interviewController.generateInterViewReportController,
 );
 
@@ -22,13 +22,21 @@ interviewRouter.post(
  * @description Get interview report by interviewId
  * @access private
  */
-interviewRouter.get("/report/:interviewId",authMiddleware.authUser,interviewController.getInterviewReportByIdController)
+interviewRouter.get(
+  "/report/:interviewId",
+  authMiddleware.authUser,
+  interviewController.getInterviewReportByIdController,
+);
 
 /**
  * @route GET /api/interview/
  * @description Get all interview reports by logged in user
  * @access private
  */
-interviewRouter.get("/",authMiddleware.authUser,interviewController.getAllInterviewReportsController)
+interviewRouter.get(
+  "/",
+  authMiddleware.authUser,
+  interviewController.getAllInterviewReportsController,
+);
 
 module.exports = interviewRouter;
